@@ -22,7 +22,8 @@ h1{font-size:28px;margin:8px 0 18px}
 .nm{flex:1;min-width:0}
 .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{color:var(--muted)}
-.del{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px}
+.del,.ed{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px}
+.ed{font-size:20px}
 details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
 summary{font-weight:600}
 input{width:100%;font:inherit;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
@@ -36,11 +37,12 @@ input{width:100%;font:inherit;padding:12px;margin-top:10px;border-radius:10px;bo
 <h1>My Radio</h1>
 <div id="list"></div>
 <div id="msg"></div>
-<details>
-<summary>Add a station</summary>
+<details id="dt">
+<summary id="sm">Add a station</summary>
 <input id="n" placeholder="Name (e.g. Jazz FM)" autocomplete="off">
 <input id="u" placeholder="Stream URL (https://…)" inputmode="url" autocapitalize="off" autocorrect="off">
 <button class="add" id="addb">Add to favourites</button>
+<button class="add" id="canc" hidden style="background:var(--line);color:var(--text)">Cancel</button>
 <button class="add" id="rest" style="background:var(--line);color:var(--text)">Restore the example stations</button>
 </details>
 <div id="bar" hidden>
@@ -61,7 +63,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function esc(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function render(){
 const l=document.getElementById("list");
-l.innerHTML=st.map((s,i)=>`<div class="st ${i===cur?"on":""}"><button class="play" data-p="${i}">${i===cur&&!a.paused?"❚❚":"▶"}</button><div class="nm"><b>${esc(s.n)}</b><small>${i===cur?"Now playing":"Tap to play"}</small></div><button class="del" data-d="${i}" aria-label="Remove">×</button></div>`).join("");
+l.innerHTML=st.map((s,i)=>`<div class="st ${i===cur?"on":""}"><button class="play" data-p="${i}">${i===cur&&!a.paused?"❚❚":"▶"}</button><div class="nm"><b>${esc(s.n)}</b><small>${i===cur?"Now playing":"Tap to play"}</small></div><button class="ed" data-e="${i}" aria-label="Edit">✎</button><button class="del" data-d="${i}" aria-label="Remove">×</button></div>`).join("");
 document.getElementById("msg").textContent=st.length?"":"No stations yet. Add your first one below.";
 const bar=document.getElementById("bar");bar.hidden=cur<0;
 if(cur>=0){document.getElementById("cur").textContent=st[cur].n;document.getElementById("main").textContent=a.paused?"▶":"❚❚"}
@@ -79,15 +81,21 @@ a.addEventListener("pause",render);
 a.addEventListener("waiting",()=>document.getElementById("stat").textContent="Buffering…");
 a.addEventListener("error",()=>{if(cur>=0)document.getElementById("stat").textContent="Stream unavailable (check the URL)"});
 document.getElementById("list").addEventListener("click",e=>{
-const p=e.target.closest("[data-p]"),d=e.target.closest("[data-d]");
+const p=e.target.closest("[data-p]"),d=e.target.closest("[data-d]"),ed=e.target.closest("[data-e]");
+if(ed){startEdit(+ed.dataset.e);return}
 if(p)play(+p.dataset.p);
-if(d){const i=+d.dataset.d;if(i===cur){a.pause();a.removeAttribute("src");cur=-1}else if(i<cur)cur--;st.splice(i,1);save();render()}
+if(d){resetForm();const i=+d.dataset.d;if(i===cur){a.pause();a.removeAttribute("src");cur=-1}else if(i<cur)cur--;st.splice(i,1);save();render()}
 });
 document.getElementById("main").onclick=()=>{a.paused?a.play():a.pause()};
+let editIdx=-1;
+function resetForm(){editIdx=-1;document.getElementById("n").value="";document.getElementById("u").value="";document.getElementById("addb").textContent="Add to favourites";document.getElementById("sm").textContent="Add a station";document.getElementById("canc").hidden=true}
+function startEdit(i){editIdx=i;document.getElementById("n").value=st[i].n;document.getElementById("u").value=st[i].u;document.getElementById("addb").textContent="Save changes";document.getElementById("sm").textContent="Edit station";document.getElementById("canc").hidden=false;const dt=document.getElementById("dt");dt.open=true;dt.scrollIntoView({behavior:"smooth",block:"center"})}
+document.getElementById("canc").onclick=resetForm;
 document.getElementById("addb").onclick=()=>{
 const n=document.getElementById("n").value.trim(),u=document.getElementById("u").value.trim();
 if(!n||!/^https?:\/\//i.test(u)){document.getElementById("msg").textContent="Enter a name and a URL starting with https://";return}
-st.push({n,u});save();document.getElementById("n").value="";document.getElementById("u").value="";document.getElementById("msg").textContent="";render();
+if(editIdx>=0){const old=st[editIdx];st[editIdx]={n,u};if(editIdx===cur&&old.u!==u){a.src=u;document.getElementById("stat").textContent="Connecting…";a.play().catch(()=>{document.getElementById("stat").textContent="Could not play this stream"})}}else st.push({n,u});
+save();resetForm();document.getElementById("msg").textContent="";render();
 };
 document.getElementById("rest").onclick=()=>{
 defaults.forEach(d=>{if(!st.some(s=>s.u===d.u))st.push({n:d.n,u:d.u})});
