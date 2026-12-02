@@ -1,111 +1,120 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>My Radio</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="My Radio">
-<link rel="apple-touch-icon" id="icon" href="">
-<style>
-:root{--bg:#f6f4ef;--card:#fff;--text:#1d1b18;--muted:#7a756c;--accent:#e4572e;--line:#e6e2d9;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141311;--card:#201e1b;--text:#f3efe8;--muted:#9a948a;--line:#34312c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#141311;--card:#201e1b;--text:#f3efe8;--muted:#9a948a;--line:#34312c;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;padding:20px 16px 150px;max-width:560px;margin-inline:auto}
-h1{font-size:28px;margin:8px 0 18px}
-.st{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.st.on{border-color:var(--accent)}
-.play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:18px}
-.nm{flex:1;min-width:0}
-.nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm small{color:var(--muted)}
-.del,.ed{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px}
-.ed{font-size:20px}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
-summary{font-weight:600}
-input{width:100%;font:inherit;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-.add{margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px}
-#bar .nm{font-size:15px}
-#msg{color:var(--muted);font-size:14px;margin:6px 2px}
-</style>
+    <meta charset="utf-8">
+    <title>My Radio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="My Radio">
+    <link rel="apple-touch-icon" id="icon" href="">
+    <style>
+        :root{--bg:#f6f4ef;--card:#fff;--text:#1d1b18;--muted:#7a756c;--accent:#e4572e;--line:#e6e2d9;
+            box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+        @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141311;--card:#201e1b;--text:#f3efe8;--muted:#9a948a;--line:#34312c;color-scheme:dark}}
+        :root[data-theme="dark"]{--bg:#141311;--card:#201e1b;--text:#f3efe8;--muted:#9a948a;--line:#34312c;color-scheme:dark}
+        html{scroll-padding-top:env(safe-area-inset-top,0px)}
+        *{box-sizing:border-box}
+        body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;padding:20px 16px 150px;max-width:560px;margin-inline:auto}
+        h1{font-size:28px;margin:8px 0 18px}
+        .st{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+        .st.on{border-color:var(--accent)}
+        .play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:18px}
+        .logo{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--bg)}
+        .nm{flex:1;min-width:0}
+        .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .nm small{color:var(--muted)}
+        .del,.ed{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px}
+        .ed{font-size:20px}
+        details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
+        summary{font-weight:600}
+        input{width:100%;font:inherit;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+        .add{margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600}
+        #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px}
+        #bar .nm{font-size:15px}
+        #curlogo{width:44px;height:44px;border-radius:8px;object-fit:cover;display:none}
+        #msg{color:var(--muted);font-size:14px;margin:6px 2px}
+    </style>
 </head>
 <body>
 <h1>My Radio</h1>
 <div id="list"></div>
 <div id="msg"></div>
 <details id="dt">
-<summary id="sm">Add a station</summary>
-<input id="n" placeholder="Name (e.g. Jazz FM)" autocomplete="off">
-<input id="u" placeholder="Stream URL (https://…)" inputmode="url" autocapitalize="off" autocorrect="off">
-<button class="add" id="addb">Add to favourites</button>
-<button class="add" id="canc" hidden style="background:var(--line);color:var(--text)">Cancel</button>
-<button class="add" id="rest" style="background:var(--line);color:var(--text)">Restore the example stations</button>
+    <summary id="sm">Add a station</summary>
+    <input id="n" placeholder="Name (e.g. Jazz FM)" autocomplete="off">
+    <input id="u" placeholder="Stream URL (https://…)" inputmode="url" autocapitalize="off" autocorrect="off">
+    <input id="l" placeholder="Logo URL (optional, e.g. images/logo.png)" autocomplete="off">
+    <button class="add" id="addb">Add to favourites</button>
+    <button class="add" id="canc" hidden style="background:var(--line);color:var(--text)">Cancel</button>
+    <button class="add" id="rest" style="background:var(--line);color:var(--text)">Restore the example stations</button>
 </details>
 <div id="bar" hidden>
-<button class="play" id="main">❚❚</button>
-<div class="nm"><b id="cur"></b><small id="stat"></small></div>
+    <button class="play" id="main">❚❚</button>
+    <img id="curlogo" src="" alt="">
+    <div class="nm"><b id="cur"></b><small id="stat"></small></div>
 </div>
 <audio id="a" preload="none"></audio>
 <script>
-const KEY="radio:stations";
-const defaults=[
-{n:"SomaFM Groove Salad",u:"https://ice1.somafm.com/groovesalad-128-mp3"},
-{n:"Radio Paradise",u:"https://stream.radioparadise.com/mp3-128"},
-{n:"Bikini FM",u:"https://stream.emisorasmusicales.net/listen/bikini_fm/bikinifm.mp3"}];
-let st=[],cur=-1;
-const a=document.getElementById("a");
-function load(){try{const s=localStorage.getItem(KEY);st=s?JSON.parse(s):defaults.slice()}catch(e){st=defaults.slice()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-function esc(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function render(){
-const l=document.getElementById("list");
-l.innerHTML=st.map((s,i)=>`<div class="st ${i===cur?"on":""}"><button class="play" data-p="${i}">${i===cur&&!a.paused?"❚❚":"▶"}</button><div class="nm"><b>${esc(s.n)}</b><small>${i===cur?"Now playing":"Tap to play"}</small></div><button class="ed" data-e="${i}" aria-label="Edit">✎</button><button class="del" data-d="${i}" aria-label="Remove">×</button></div>`).join("");
-document.getElementById("msg").textContent=st.length?"":"No stations yet. Add your first one below.";
-const bar=document.getElementById("bar");bar.hidden=cur<0;
-if(cur>=0){document.getElementById("cur").textContent=st[cur].n;document.getElementById("main").textContent=a.paused?"▶":"❚❚"}
-}
-function play(i){
-if(i===cur){a.paused?a.play():a.pause();return}
-cur=i;a.src=st[i].u;document.getElementById("stat").textContent="Connecting…";
-a.play().catch(()=>{document.getElementById("stat").textContent="Could not play this stream"});
-if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st[i].n,artist:"My Radio"});
-navigator.mediaSession.setActionHandler("play",()=>a.play());navigator.mediaSession.setActionHandler("pause",()=>a.pause())}
-render();
-}
-a.addEventListener("playing",()=>{document.getElementById("stat").textContent="Playing";render()});
-a.addEventListener("pause",render);
-a.addEventListener("waiting",()=>document.getElementById("stat").textContent="Buffering…");
-a.addEventListener("error",()=>{if(cur>=0)document.getElementById("stat").textContent="Stream unavailable (check the URL)"});
-document.getElementById("list").addEventListener("click",e=>{
-const p=e.target.closest("[data-p]"),d=e.target.closest("[data-d]"),ed=e.target.closest("[data-e]");
-if(ed){startEdit(+ed.dataset.e);return}
-if(p)play(+p.dataset.p);
-if(d){resetForm();const i=+d.dataset.d;if(i===cur){a.pause();a.removeAttribute("src");cur=-1}else if(i<cur)cur--;st.splice(i,1);save();render()}
-});
-document.getElementById("main").onclick=()=>{a.paused?a.play():a.pause()};
-let editIdx=-1;
-function resetForm(){editIdx=-1;document.getElementById("n").value="";document.getElementById("u").value="";document.getElementById("addb").textContent="Add to favourites";document.getElementById("sm").textContent="Add a station";document.getElementById("canc").hidden=true}
-function startEdit(i){editIdx=i;document.getElementById("n").value=st[i].n;document.getElementById("u").value=st[i].u;document.getElementById("addb").textContent="Save changes";document.getElementById("sm").textContent="Edit station";document.getElementById("canc").hidden=false;const dt=document.getElementById("dt");dt.open=true;dt.scrollIntoView({behavior:"smooth",block:"center"})}
-document.getElementById("canc").onclick=resetForm;
-document.getElementById("addb").onclick=()=>{
-const n=document.getElementById("n").value.trim(),u=document.getElementById("u").value.trim();
-if(!n||!/^https?:\/\//i.test(u)){document.getElementById("msg").textContent="Enter a name and a URL starting with https://";return}
-if(editIdx>=0){const old=st[editIdx];st[editIdx]={n,u};if(editIdx===cur&&old.u!==u){a.src=u;document.getElementById("stat").textContent="Connecting…";a.play().catch(()=>{document.getElementById("stat").textContent="Could not play this stream"})}}else st.push({n,u});
-save();resetForm();document.getElementById("msg").textContent="";render();
-};
-document.getElementById("rest").onclick=()=>{
-defaults.forEach(d=>{if(!st.some(s=>s.u===d.u))st.push({n:d.n,u:d.u})});
-save();document.getElementById("msg").textContent="";render();
-};
-(function(){const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");
-x.fillStyle="#e4572e";x.fillRect(0,0,180,180);x.strokeStyle="#fff";x.lineWidth=12;x.lineCap="round";
-x.beginPath();x.arc(90,100,18,0,7);x.stroke();x.beginPath();x.arc(90,100,48,-2.3,-0.84);x.stroke();x.beginPath();x.arc(90,100,78,-2.3,-0.84);x.stroke();
-document.getElementById("icon").href=c.toDataURL("image/png")})();
-load();render();
+    const KEY="radio:stations";
+    const defaults=[
+        {n:"SomaFM Groove Salad",u:"https://ice1.somafm.com/groovesalad-128-mp3",logo:"images/somafm-groove-salad.png"},
+        {n:"Radio Paradise",u:"https://stream.radioparadise.com/mp3-128",logo:"images/radio-paradise.png"},
+        {n:"Bikini FM",u:"https://stream.emisorasmusicales.net/listen/bikini_fm/bikinifm.mp3",logo:"images/bikini-fm.png"}];
+    let st=[],cur=-1;
+    const a=document.getElementById("a");
+    function load(){try{const s=localStorage.getItem(KEY);st=s?JSON.parse(s):defaults.slice()}catch(e){st=defaults.slice()}}
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+    function esc(t){return t.replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+    function render(){
+        const l=document.getElementById("list");
+        l.innerHTML=st.map((s,i)=>`<div class="st ${i===cur?"on":""}"><button class="play" data-p="${i}">${i===cur&&!a.paused?"❚❚":"▶"}</button>${s.logo?`<img src="${esc(s.logo)}" class="logo" alt="${esc(s.n)}">`:""}<div class="nm"><b>${esc(s.n)}</b><small>${i===cur?"Now playing":"Tap to play"}</small></div><button class="ed" data-e="${i}" aria-label="Edit">✎</button><button class="del" data-d="${i}" aria-label="Remove">×</button></div>`).join("");
+        document.getElementById("msg").textContent=st.length?"":"No stations yet. Add your first one below.";
+        const bar=document.getElementById("bar");bar.hidden=cur<0;
+        if(cur>=0){
+            document.getElementById("cur").textContent=st[cur].n;
+            document.getElementById("main").textContent=a.paused?"▶":"❚❚";
+            const logoEl=document.getElementById("curlogo");
+            if(st[cur].logo){logoEl.src=st[cur].logo;logoEl.style.display="block"}else{logoEl.style.display="none"}
+        }
+    }
+    function play(i){
+        if(i===cur){a.paused?a.play():a.pause();return}
+        cur=i;a.src=st[i].u;document.getElementById("stat").textContent="Connecting…";
+        a.play().catch(()=>{document.getElementById("stat").textContent="Could not play this stream"});
+        if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st[i].n,artist:"My Radio"});
+            navigator.mediaSession.setActionHandler("play",()=>a.play());navigator.mediaSession.setActionHandler("pause",()=>a.pause())}
+        render();
+    }
+    a.addEventListener("playing",()=>{document.getElementById("stat").textContent="Playing";render()});
+    a.addEventListener("pause",render);
+    a.addEventListener("waiting",()=>document.getElementById("stat").textContent="Buffering…");
+    a.addEventListener("error",()=>{if(cur>=0)document.getElementById("stat").textContent="Stream unavailable (check the URL)"});
+    document.getElementById("list").addEventListener("click",e=>{
+        const p=e.target.closest("[data-p]"),d=e.target.closest("[data-d]"),ed=e.target.closest("[data-e]");
+        if(ed){startEdit(+ed.dataset.e);return}
+        if(p)play(+p.dataset.p);
+        if(d){resetForm();const i=+d.dataset.d;if(i===cur){a.pause();a.removeAttribute("src");cur=-1}else if(i<cur)cur--;st.splice(i,1);save();render()}
+    });
+    document.getElementById("main").onclick=()=>{a.paused?a.play():a.pause()};
+    let editIdx=-1;
+    function resetForm(){editIdx=-1;document.getElementById("n").value="";document.getElementById("u").value="";document.getElementById("l").value="";document.getElementById("addb").textContent="Add to favourites";document.getElementById("sm").textContent="Add a station";document.getElementById("canc").hidden=true}
+    function startEdit(i){editIdx=i;document.getElementById("n").value=st[i].n;document.getElementById("u").value=st[i].u;document.getElementById("l").value=st[i].logo||"";document.getElementById("addb").textContent="Save changes";document.getElementById("sm").textContent="Edit station";document.getElementById("canc").hidden=false;const dt=document.getElementById("dt");dt.open=true;dt.scrollIntoView({behavior:"smooth",block:"center"})}
+    document.getElementById("canc").onclick=resetForm;
+    document.getElementById("addb").onclick=()=>{
+        const n=document.getElementById("n").value.trim(),u=document.getElementById("u").value.trim(),l=document.getElementById("l").value.trim();
+        if(!n||!/^https?:\/\//i.test(u)){document.getElementById("msg").textContent="Enter a name and a URL starting with https://";return}
+        if(editIdx>=0){const old=st[editIdx];st[editIdx]={n,u,logo:l};if(editIdx===cur&&old.u!==u){a.src=u;document.getElementById("stat").textContent="Connecting…";a.play().catch(()=>{document.getElementById("stat").textContent="Could not play this stream"})}}else st.push({n,u,logo:l});
+        save();resetForm();document.getElementById("msg").textContent="";render();
+    };
+    document.getElementById("rest").onclick=()=>{
+        defaults.forEach(d=>{if(!st.some(s=>s.u===d.u))st.push({n:d.n,u:d.u,logo:d.logo})});
+        save();document.getElementById("msg").textContent="";render();
+    };
+    (function(){const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");
+        x.fillStyle="#e4572e";x.fillRect(0,0,180,180);x.strokeStyle="#fff";x.lineWidth=12;x.lineCap="round";
+        x.beginPath();x.arc(90,100,18,0,7);x.stroke();x.beginPath();x.arc(90,100,48,-2.3,-0.84);x.stroke();x.beginPath();x.arc(90,100,78,-2.3,-0.84);x.stroke();
+        document.getElementById("icon").href=c.toDataURL("image/png")})();
+    load();render();
 </script>
 </body>
 </html>
