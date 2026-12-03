@@ -274,6 +274,7 @@
         const db = getFirestore(app);
         let currentUser = null;
         let unsubSnapshot = null;
+        let initialMergeDone = false;
 
         cloudSave = async (stations) => {
             if (!currentUser) return;
@@ -304,11 +305,30 @@
                 unsubSnapshot = onSnapshot(userDoc, snap => {
                     if (snap.exists() && Array.isArray(snap.data().stations)) {
                         const playingUrl = cur >= 0 && st[cur] ? st[cur].u : null;
-                        st = snap.data().stations;
+                        const cloudStations = snap.data().stations;
+
+                        if (!initialMergeDone) {
+                            initialMergeDone = true;
+                            const merged = cloudStations.slice();
+                            let added = false;
+                            st.forEach(localSt => {
+                                if (!merged.some(c => c.u === localSt.u)) {
+                                    merged.push(localSt);
+                                    added = true;
+                                }
+                            });
+                            st = merged;
+                            try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+                            render();
+                            if (added) cloudSave(st);
+                        } else {
+                            st = cloudStations;
+                            try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+                            render();
+                        }
                         cur = playingUrl ? st.findIndex(s => s.u === playingUrl) : -1;
-                        try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
-                        render();
                     } else if (st.length) {
+                        initialMergeDone = true;
                         cloudSave(st);
                     }
                     syncBadge.textContent = "Synced";
@@ -317,6 +337,7 @@
                     authMsg.textContent = err.message;
                 });
             } else {
+                initialMergeDone = false;
                 document.getElementById("authout").hidden = false;
                 document.getElementById("authin").hidden = true;
                 syncBadge.textContent = "Local";
