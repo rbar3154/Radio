@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <title>My Radio</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="My Radio">
     <link rel="icon" type="image/jpeg" href="images/RadioLogo.jpeg">
@@ -22,17 +23,17 @@
         .sync-badge{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
         .st{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
         .st[data-active="true"]{border-color:var(--accent)}
-        .play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:18px}
+        .play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:18px;cursor:pointer}
         .logo{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--bg)}
         .nm{flex:1;min-width:0}
         .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .nm small{color:var(--muted)}
-        .del,.ed{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px}
+        .del,.ed{background:none;border:0;color:var(--muted);font-size:22px;padding:6px 8px;cursor:pointer}
         .ed{font-size:20px}
         details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
-        summary{font-weight:600}
+        summary{font-weight:600;cursor:pointer}
         input{width:100%;font:inherit;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-        .add{margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600}
+        .add{margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
         .secondary{background:var(--line);color:var(--text)}
         #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px}
         #bar .nm{font-size:15px}
@@ -54,9 +55,9 @@
     <input id="n" aria-label="Station name" placeholder="Name (e.g. Jazz FM)" autocomplete="off">
     <input id="u" aria-label="Stream URL" placeholder="Stream URL (https://…)" inputmode="url" autocapitalize="off" spellcheck="false">
     <input id="l" aria-label="Logo URL" placeholder="Logo URL (optional, defaults to app logo)" autocomplete="off">
-    <button class="add" id="addb">Add to favourites</button>
-    <button class="add secondary" id="canc" hidden>Cancel</button>
-    <button class="add secondary" id="rest">Restore the example stations</button>
+    <button type="button" class="add" id="addb">Add to favourites</button>
+    <button type="button" class="add secondary" id="canc" hidden>Cancel</button>
+    <button type="button" class="add secondary" id="rest">Restore the example stations</button>
 </details>
 
 <details id="syncdt">
@@ -64,66 +65,35 @@
     <div id="authout">
         <input id="email" type="email" aria-label="Email" placeholder="Email" autocomplete="email">
         <input id="pass" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password">
-        <button class="add" id="loginb">Sign in &amp; Sync</button>
-        <button class="add secondary" id="signupb">Create sync account</button>
+        <button type="button" class="add" id="loginb">Sign in &amp; Sync</button>
+        <button type="button" class="add secondary" id="signupb">Create sync account</button>
     </div>
     <div id="authin" hidden>
         <p id="userlbl" style="margin:10px 0 0;font-size:14px"></p>
-        <button class="add secondary" id="logoutb">Sign out</button>
+        <button type="button" class="add secondary" id="logoutb">Sign out</button>
     </div>
     <div id="authmsg"></div>
 </details>
 
 <div id="bar" hidden>
-    <button class="play" id="main">❚❚</button>
+    <button type="button" class="play" id="main">❚❚</button>
     <img id="curlogo" src="images/RadioLogo.jpeg" alt="">
     <div class="nm"><b id="cur"></b><small id="stat"></small></div>
 </div>
 <audio id="a" preload="none"></audio>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-    // Replace with your Firebase project's Web App config:
-    // const FIREBASE_CONFIG = {
-    //     apiKey: "YOUR_API_KEY",
-    //     authDomain: "YOUR_PROJECT.firebaseapp.com",
-    //     projectId: "YOUR_PROJECT_ID",
-    //     storageBucket: "YOUR_PROJECT.firebasestorage.app",
-    //     messagingSenderId: "YOUR_SENDER_ID",
-    //     appId: "YOUR_APP_ID"
-    // };
-    const FIREBASE_CONFIG = {
-        apiKey: "AIzaSyBw3nRjuTqXQPVG6DRI0qO6hdPLLn0l_8A",
-        authDomain: "radio-station-a2822.firebaseapp.com",
-        projectId: "radio-station-a2822",
-        storageBucket: "radio-station-a2822.firebasestorage.app",
-        messagingSenderId: "117050564127",
-        appId: "1:117050564127:web:ae738b3775f6f49b9fff2a",
-        measurementId: "G-WMMW323E0Q"
-    };
+<script>
     const KEY = "radio:stations";
     const APP_LOGO = "images/RadioLogo.jpeg";
     const defaults = [
         { n: "SomaFM Groove Salad", u: "https://ice1.somafm.com/groovesalad-128-mp3", logo: "images/somafm-groove-salad.png" },
         { n: "Radio Paradise", u: "https://stream.radioparadise.com/mp3-128", logo: "images/radio-paradise.png" },
-        { n: "Bikini FM", u: "https://stream.emisorasmusicales.net/listen/bikini_fm/bikinifm.mp3", logo: "images/bikini-fm.png" }
+        { n: "Bikini FM", u: "https://stream.emisorasmusicales.net/listen/bikini_fm/bikinifm.mp3", logo: "images/bikini-fm.jpg" }
     ];
 
     let st = [], cur = -1, editIdx = -1;
-    let currentUser = null, unsubSnapshot = null;
+    let cloudSave = null;
     const a = document.getElementById("a");
-    const syncBadge = document.getElementById("syncstatus");
-    const authMsg = document.getElementById("authmsg");
-
-    let auth = null, db = null;
-    if (FIREBASE_CONFIG.apiKey !== "AIzaSyBw3nRjuTqXQPVG6DRI0qO6hdPLLn0l_8A") {
-        const app = initializeApp(FIREBASE_CONFIG);
-        auth = getAuth(app);
-        db = getFirestore(app);
-    }
 
     function loadLocal() {
         try {
@@ -134,22 +104,11 @@
         }
     }
 
-    async function save() {
+    function save() {
         try {
             localStorage.setItem(KEY, JSON.stringify(st));
         } catch (e) {}
-        if (db && currentUser) {
-            try {
-                syncBadge.textContent = "Saving…";
-                await setDoc(doc(db, "users", currentUser.uid, "data", "radio"), {
-                    stations: st,
-                    updatedAt: Date.now()
-                });
-                syncBadge.textContent = "Synced";
-            } catch (e) {
-                syncBadge.textContent = "Sync error";
-            }
-        }
+        if (typeof cloudSave === "function") cloudSave(st);
     }
 
     function esc(t) {
@@ -167,7 +126,7 @@
         const l = document.getElementById("list");
         l.innerHTML = st.map((s, i) => {
             const logoSrc = esc(s.logo || APP_LOGO);
-            return `<div class="st" data-active="${i === cur}"><button class="play" data-p="${i}">${i === cur && !a.paused ? "❚❚" : "▶"}</button><img src="${logoSrc}" class="logo" alt="${esc(s.n)}"><div class="nm"><b>${esc(s.n)}</b><small>${i === cur ? "Now playing" : "Tap to play"}</small></div><button class="ed" data-e="${i}" aria-label="Edit">✎</button><button class="del" data-d="${i}" aria-label="Remove">×</button></div>`;
+            return `<div class="st" data-active="${i === cur}"><button type="button" class="play" data-p="${i}">${i === cur && !a.paused ? "❚❚" : "▶"}</button><img src="${logoSrc}" class="logo" alt="${esc(s.n)}"><div class="nm"><b>${esc(s.n)}</b><small>${i === cur ? "Now playing" : "Tap to play"}</small></div><button type="button" class="ed" data-e="${i}" aria-label="Edit">✎</button><button type="button" class="del" data-d="${i}" aria-label="Remove">×</button></div>`;
         }).join("");
         l.querySelectorAll("img.logo").forEach(img => img.addEventListener("error", () => fallbackLogo(img), { once: true }));
         document.getElementById("msg").textContent = st.length ? "" : "No stations yet. Add your first one below.";
@@ -287,7 +246,50 @@
         render();
     };
 
-    if (auth && db) {
+    loadLocal();
+    render();
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBw3nRjuTqXQPVG6DRI0qO6hdPLLn0l_8A",
+        authDomain: "radio-station-a2822.firebaseapp.com",
+        projectId: "radio-station-a2822",
+        storageBucket: "radio-station-a2822.firebasestorage.app",
+        messagingSenderId: "117050564127",
+        appId: "1:117050564127:web:ae738b3775f6f49b9fff2a",
+        measurementId: "G-WMMW323E0Q"
+    };
+
+    const syncBadge = document.getElementById("syncstatus");
+    const authMsg = document.getElementById("authmsg");
+
+    try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let currentUser = null;
+        let unsubSnapshot = null;
+
+        cloudSave = async (stations) => {
+            if (!currentUser) return;
+            try {
+                syncBadge.textContent = "Saving…";
+                await setDoc(doc(db, "users", currentUser.uid, "data", "radio"), {
+                    stations,
+                    updatedAt: Date.now()
+                });
+                syncBadge.textContent = "Synced";
+            } catch (e) {
+                syncBadge.textContent = "Sync error";
+                authMsg.textContent = e.message;
+            }
+        };
+
         onAuthStateChanged(auth, user => {
             currentUser = user;
             if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
@@ -307,11 +309,12 @@
                         try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
                         render();
                     } else if (st.length) {
-                        save();
+                        cloudSave(st);
                     }
                     syncBadge.textContent = "Synced";
-                }, () => {
+                }, err => {
                     syncBadge.textContent = "Sync error";
+                    authMsg.textContent = err.message;
                 });
             } else {
                 document.getElementById("authout").hidden = false;
@@ -343,12 +346,9 @@
         };
 
         document.getElementById("logoutb").onclick = () => signOut(auth);
-    } else {
-        authMsg.textContent = "Add your FIREBASE_CONFIG in index.html to enable sync.";
+    } catch (e) {
+        authMsg.textContent = "Firebase init error: " + e.message;
     }
-
-    loadLocal();
-    render();
 </script>
 </body>
 </html>
