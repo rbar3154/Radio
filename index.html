@@ -53,7 +53,7 @@
             background: var(--bg);
             color: var(--text);
             font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-            padding: 20px 16px 150px;
+            padding: 20px 16px 170px;
             max-width: 560px;
             margin-inline: auto
         }
@@ -138,7 +138,7 @@
             font-weight: 600
         }
 
-        input {
+        input, select {
             width: 100%;
             font: inherit;
             padding: 12px;
@@ -195,6 +195,25 @@
             accent-color: var(--accent)
         }
 
+        #timer {
+            flex: 0 0 130px;
+            max-width: 150px;
+            accent-color: var(--accent)
+        }
+
+        #timerDisplay {
+            font-size: 12px;
+            color: var(--accent);
+            min-width: 55px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        #timerDisplay.running {
+            color: var(--accent);
+        }
+
         #msg {
             color: var(--muted);
             font-size: 14px;
@@ -227,27 +246,41 @@
     <img id="curlogo" src="" alt="">
     <div class="nm"><b id="cur"></b><small id="stat"></small></div>
     <input type="range" id="vol" min="0" max="1" step="0.1" value="1" aria-label="Volume">
+    <select id="timer" aria-label="Sleep timer">
+        <option value="0">Off</option>
+        <option value="900">15 min</option>
+        <option value="1800">30 min</option>
+        <option value="3600">60 min</option>
+        <option value="5400">90 min</option>
+        <option value="7200">120 min</option>
+    </select>
+    <span id="timerDisplay"></span>
 </div>
 <div class="hint">Space: Play/Pause • ←/→: Prev/Next • ↑/↓: Volume</div>
 <audio id="a" preload="none"></audio>
 <script>
     const KEY = "radio:stations";
     const VOL_KEY = "radio:volume";
+    const TIMER_KEY = "radio:sleepTimer";
     const defaults = [
         {
             n: "SomaFM Groove Salad",
             u: "https://ice1.somafm.com/groovesalad-128-mp3",
-            logo: "images/somafm-groove-salad.png"
+            logo: ""
         },
-        {n: "Radio Paradise", u: "https://stream.radioparadise.com/mp3-128", logo: "images/radio-paradise.png"},
+        {n: "Radio Paradise", u: "https://stream.radioparadise.com/mp3-128", logo: ""},
         {
             n: "Bikini FM",
             u: "https://stream.emisorasmusicales.net/listen/bikini_fm/bikinifm.mp3",
-            logo: "images/bikini-fm.png"
+            logo: "images/bikini-fm.jpg"
         }];
     let st = [], cur = -1;
+    let timerId = null;
+    let timerEndTime = 0;
     const a = document.getElementById("a");
     const volEl = document.getElementById("vol");
+    const timerEl = document.getElementById("timer");
+    const timerDisplayEl = document.getElementById("timerDisplay");
 
     function load() {
         try {
@@ -260,6 +293,11 @@
         if (!isNaN(savedVol)) {
             a.volume = savedVol;
             volEl.value = savedVol
+        }
+        const savedTimer = parseInt(localStorage.getItem(TIMER_KEY), 10);
+        if (!isNaN(savedTimer) && savedTimer > 0) {
+            timerEl.value = String(savedTimer);
+            startTimer(savedTimer);
         }
     }
 
@@ -277,8 +315,63 @@
         }
     }
 
+    function saveTimer(seconds) {
+        try {
+            localStorage.setItem(TIMER_KEY, String(seconds))
+        } catch (e) {
+        }
+    }
+
     function esc(t) {
         return t.replace(/[&<>\"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]))
+    }
+
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${s.toString().padStart(2, "0")}`;
+    }
+
+    function updateTimerDisplay() {
+        if (timerEndTime <= 0) {
+            timerDisplayEl.textContent = "";
+            timerDisplayEl.classList.remove("running");
+            return;
+        }
+        const remaining = Math.max(0, Math.ceil((timerEndTime - Date.now()) / 1000));
+        if (remaining <= 0) {
+            timerDisplayEl.textContent = "";
+            timerDisplayEl.classList.remove("running");
+            return;
+        }
+        timerDisplayEl.textContent = formatTime(remaining);
+        timerDisplayEl.classList.add("running");
+    }
+
+    function startTimer(seconds) {
+        clearTimer();
+        if (seconds <= 0) return;
+        timerEndTime = Date.now() + seconds * 1000;
+        timerId = setInterval(() => {
+            updateTimerDisplay();
+            if (timerEndTime <= Date.now()) {
+                clearTimer();
+                if (!a.paused) {
+                    a.pause();
+                    render();
+                }
+            }
+        }, 1000);
+        updateTimerDisplay();
+    }
+
+    function clearTimer() {
+        if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+        }
+        timerEndTime = 0;
+        updateTimerDisplay();
     }
 
     function render() {
@@ -334,6 +427,11 @@
     volEl.addEventListener("input", () => {
         a.volume = volEl.value;
         saveVol()
+    });
+    timerEl.addEventListener("change", () => {
+        const seconds = parseInt(timerEl.value, 10);
+        saveTimer(seconds);
+        startTimer(seconds);
     });
     document.getElementById("list").addEventListener("click", e => {
         const p = e.target.closest("[data-p]"), d = e.target.closest("[data-d]"), ed = e.target.closest("[data-e]");
