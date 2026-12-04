@@ -161,6 +161,31 @@
             font-weight: 600
         }
 
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .sync-status.connected { background: #e8f5e9; color: #2e7d32; }
+        .sync-status.disconnected { background: #fafafa; color: var(--muted); }
+        .sync-status.error { background: #fdecea; color: #c62828; }
+        .sync-status.syncing { background: #e3f2fd; color: #1565c0; }
+        .sync-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+        }
+        .sync-dot.pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100% {opacity:1} 50% {opacity:0.4} }
+
+        .sync-section {
+            border-top: 1px solid var(--line);
+            padding-top: 12px;
+            margin-top: 12px;
+        }
+
         #bar {
             position: fixed;
             left: 0;
@@ -240,6 +265,17 @@
     <button class="add" id="addb">Add to favourites</button>
     <button class="add" id="canc" hidden style="background:var(--line);color:var(--text)">Cancel</button>
     <button class="add" id="rest" style="background:var(--line);color:var(--text)">Restore the example stations</button>
+    <div class="sync-section">
+        <summary style="cursor:pointer;font-weight:600">☁️ Firebase Sync (optional)</summary>
+        <input id="fbApiKey" placeholder="Firebase API Key" autocomplete="off">
+        <input id="fbProjectId" placeholder="Firebase Project ID" autocomplete="off">
+        <input id="fbAppId" placeholder="Firebase App ID" autocomplete="off">
+        <button class="add" id="fbConnect" style="background:var(--accent);color:#fff">Connect & Sync</button>
+        <div class="sync-status disconnected" id="syncStatus" hidden>
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncText">Not connected</span>
+        </div>
+    </div>
 </details>
 <div id="bar" hidden>
     <button class="play" id="main" aria-label="Play/Pause">❚❚</button>
@@ -262,6 +298,11 @@
     const KEY = "radio:stations";
     const VOL_KEY = "radio:volume";
     const TIMER_KEY = "radio:sleepTimer";
+    const FB_CONFIG_KEY = "radio:firebaseConfig";
+    const FB_STATIONS_KEY = "radio:stations";
+    const FB_VOLUME_KEY = "radio:volume";
+    const FB_TIMER_KEY = "radio:sleepTimer";
+    const FB_CUR_KEY = "radio:currentStation";
     const defaults = [
         {
             n: "SomaFM Groove Salad",
@@ -277,10 +318,17 @@
     let st = [], cur = -1;
     let timerId = null;
     let timerEndTime = 0;
+    let fbApp = null;
+    let fbDb = null;
+    let fbConnected = false;
+    let fbSyncing = false;
     const a = document.getElementById("a");
     const volEl = document.getElementById("vol");
     const timerEl = document.getElementById("timer");
     const timerDisplayEl = document.getElementById("timerDisplay");
+    const syncStatusEl = document.getElementById("syncStatus");
+    const syncDotEl = document.getElementById("syncDot");
+    const syncTextEl = document.getElementById("syncText");
 
     function load() {
         try {
@@ -299,6 +347,154 @@
             timerEl.value = String(savedTimer);
             startTimer(savedTimer);
         }
+        loadFirebaseConfig();
+    }
+
+    function loadFirebaseConfig() {
+        try {
+            const cfg = localStorage.getItem(FB_CONFIG_KEY);
+            if (cfg) {
+                const parsed = JSON.parse(cfg);
+                document.getElementById("fbApiKey").value = parsed.apiKey || "";
+                document.getElementById("fbProjectId").value = parsed.projectId || "";
+                document.getElementById("fbAppId").value = parsed.appId || "";
+                initFirebase(parsed);
+            }
+        } catch (e) {
+        }
+    }
+
+    async function initFirebase(config) {
+        if (typeof firebase === "undefined") {
+            await loadFirebaseSDK();
+        }
+        if (typeof firebase === "undefined") {
+            setSyncStatus("error", "Firebase SDK failed to load");
+            return;
+        }
+        try {
+            if (!fbApp) {
+                fbApp = firebase.initializeApp({
+                    apiKey: config.apiKey,
+                    authDomain: `${config.projectId}.firebaseapp.com`,
+                    projectId: config.projectId,
+                    appId: config.appId
+                });
+            }
+            fbDb = firebase.firestore(fbApp);
+            fbConnected = true;
+            setSyncStatus("connected", "Connected — synced");
+            await pullFromFirebase();
+            setupFirebaseListeners();
+        } catch (e) {
+            fbConnected = false;
+            setSyncStatus("error", "Connection failed: " + e.message);
+        }
+    }
+
+    async function loadFirebaseSDK() {
+        return new Promise((resolve) => {
+            if (typeof firebase !== "undefined") {
+                resolve();
+                return;
+            }
+            const script = document.createElement("script");
+            script.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js";
+            script.onload = () => {
+                const script2 = document.createElement("script");
+                script2.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js";
+                script2.onload = resolve;
+                document.head.appendChild(script2);
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    function setSyncStatus(state, text) {
+        syncStatusEl.hidden = false;
+        syncStatusEl.className = "sync-status " + state;
+        syncDotEl.className = "sync-dot" + (state === "syncing" ? " pulse" : "");
+        syncTextEl.textContent = text;
+    }
+
+    async function pushToFirebase() {
+        if (!fbConnected || !fbDb || fbSyncing) return;
+        fbSyncing = true;
+        setSyncStatus("syncing", "Syncing…");
+        try {
+            const batch = fbDb.batch();
+            const stationsRef = fbDb.collection("users").doc("default").collection("stations");
+            // Clear existing and write new (simple approach for small datasets)
+            const snapshot = await stationsRef.get();
+            snapshot.forEach(doc => batch.delete(doc.ref));
+            st.forEach((s, i) => {
+                batch.set(stationsRef.doc(String(i)), s);
+            });
+            await batch.commit();
+            await fbDb.collection("users").doc("default").set({
+                volume: a.volume,
+                sleepTimer: parseInt(timerEl.value, 10) || 0,
+                currentStation: cur
+            }, { merge: true });
+            setSyncStatus("connected", "Synced " + new Date().toLocaleTimeString());
+        } catch (e) {
+            setSyncStatus("error", "Sync failed: " + e.message);
+        } finally {
+            fbSyncing = false;
+        }
+    }
+
+    async function pullFromFirebase() {
+        if (!fbConnected || !fbDb) return;
+        try {
+            const stationsSnap = await fbDb.collection("users").doc("default").collection("stations").get();
+            if (!stationsSnap.empty) {
+                const fbStations = [];
+                stationsSnap.forEach(doc => fbStations.push(doc.data()));
+                fbStations.sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+                if (fbStations.length > 0) {
+                    st = fbStations;
+                    save();
+                }
+            }
+            const metaSnap = await fbDb.collection("users").doc("default").get();
+            if (metaSnap.exists) {
+                const meta = metaSnap.data();
+                if (meta.volume !== undefined) {
+                    a.volume = meta.volume;
+                    volEl.value = meta.volume;
+                    saveVol();
+                }
+                if (meta.sleepTimer !== undefined && meta.sleepTimer > 0) {
+                    timerEl.value = String(meta.sleepTimer);
+                    saveTimer(meta.sleepTimer);
+                    startTimer(meta.sleepTimer);
+                }
+                if (meta.currentStation !== undefined && meta.currentStation >= 0 && meta.currentStation < st.length) {
+                    cur = meta.currentStation;
+                }
+            }
+            render();
+        } catch (e) {
+            console.warn("Firebase pull failed:", e);
+        }
+    }
+
+    function setupFirebaseListeners() {
+        if (!fbConnected || !fbDb) return;
+        fbDb.collection("users").doc("default").collection("stations")
+            .onSnapshot(() => {
+                if (!fbSyncing) pullFromFirebase();
+            }, (err) => {
+                console.warn("Firebase listener error:", err);
+                setSyncStatus("error", "Listener error: " + err.message);
+            });
+        fbDb.collection("users").doc("default")
+            .onSnapshot(() => {
+                if (!fbSyncing) pullFromFirebase();
+            }, (err) => {
+                console.warn("Firebase meta listener error:", err);
+            });
     }
 
     function save() {
@@ -306,6 +502,7 @@
             localStorage.setItem(KEY, JSON.stringify(st))
         } catch (e) {
         }
+        pushToFirebase();
     }
 
     function saveVol() {
@@ -313,6 +510,7 @@
             localStorage.setItem(VOL_KEY, String(a.volume))
         } catch (e) {
         }
+        pushToFirebase();
     }
 
     function saveTimer(seconds) {
@@ -320,6 +518,11 @@
             localStorage.setItem(TIMER_KEY, String(seconds))
         } catch (e) {
         }
+        pushToFirebase();
+    }
+
+    function saveCur() {
+        pushToFirebase();
     }
 
     function esc(t) {
@@ -412,6 +615,7 @@
             navigator.mediaSession.setActionHandler("previoustrack", () => cur > 0 && play(cur - 1));
             navigator.mediaSession.setActionHandler("nexttrack", () => cur < st.length - 1 && play(cur + 1))
         }
+        saveCur();
         render();
     }
 
@@ -450,6 +654,7 @@
             } else if (i < cur) cur--;
             st.splice(i, 1);
             save();
+            saveCur();
             render()
         }
     });
@@ -520,6 +725,7 @@
             }
         } else st.push({n, u, logo: l});
         save();
+        saveCur();
         resetForm();
         document.getElementById("msg").textContent = "";
         render();
@@ -531,6 +737,21 @@
         save();
         document.getElementById("msg").textContent = "";
         render();
+    };
+    document.getElementById("fbConnect").onclick = () => {
+        const apiKey = document.getElementById("fbApiKey").value.trim();
+        const projectId = document.getElementById("fbProjectId").value.trim();
+        const appId = document.getElementById("fbAppId").value.trim();
+        if (!apiKey || !projectId || !appId) {
+            setSyncStatus("error", "Please fill in all three fields");
+            return;
+        }
+        const config = { apiKey, projectId, appId };
+        try {
+            localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(config));
+        } catch (e) {
+        }
+        initFirebase(config);
     };
     (function () {
         const c = document.createElement("canvas");
