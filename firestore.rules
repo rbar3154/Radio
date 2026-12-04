@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow read/write access to the user's own data
+    match /users/{userId} {
+      allow read, write: if true; // For demo purposes - in production, use: request.auth != null && request.auth.uid == userId
+
+      match /stations/{stationId} {
+        allow read, write: if true; // For demo purposes - in production, use: request.auth != null && request.auth.uid == userId
+      }
+
+      match /{document=**} {
+        allow read, write: if true; // For demo purposes
+      }
+    }
+
+    // Allow access to any collection under /users/default for this demo app
+    match /users/default/{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
